@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Traduction multilinguas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Traduction multilinguas</h1>
+  </header>
+
+  <main id="net">
+    <svg id="wires" aria-hidden="true"></svg>
+
+    <form id="search">
+      <label for="text">Write a sentence in any language</label>
+      <div id="box">
+        <textarea id="text" rows="2" maxlength="500" placeholder="The night is full of stars." autofocus></textarea>
+        <div class="controls">
+          <select id="source" aria-label="Language of the sentence">
+            <option value="">Detect language</option>
+          </select>
+          <button type="submit">Translate</button>
+        </div>
+      </div>
+      <p id="status" role="status">This is an example. Type your own sentence and press Enter.</p>
+    </form>
+
+    <ol id="results"></ol>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
