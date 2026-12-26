@@ -1,6 +1,15 @@
 # Traduction multilinguas
 
-Type a sentence in any language and get it in Portuguese, English, Spanish, Italian, French, German, Russian and Romanian.
+Type a sentence in any language and get it in 13 languages, drawn as a network with three layers:
+
+| Sentence | Middle layer | Last layer |
+|---|---|---|
+| your text | Greek | |
+| | Latin | Portuguese, Spanish, Italian, French, Romanian |
+| | German | English, Dutch |
+| | Russian | Polish, Ukrainian |
+
+The arrows show which languages are related. Every translation is made directly from your sentence.
 
 ## Run
 
@@ -17,9 +26,11 @@ They come from [MyMemory](https://mymemory.translated.net/doc/spec.php), a free 
 
 Smaller text under a translation shows other possible translations, when MyMemory has them.
 
+Latin is the weakest language of the service, so check it before using it. For a sentence written in Latin, choose "Latina" in the menu instead of "Detect language".
+
 ## Files
 
 - `index.html`: page structure
 - `style.css`: design
 - `script.js`: requests and the arrows
-- `fonts/`: Unbounded and Golos Text (SIL Open Font License)
+- `fonts/`: Unbounded, Golos Text and Geologica (SIL Open Font License)

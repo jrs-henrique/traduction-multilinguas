@@ -3,15 +3,24 @@ const API = "https://api.mymemory.translated.net/get";
 // optional: put your email here to go from 5,000 to 50,000 characters a day
 const EMAIL = "";
 
+// root = language of the middle layer that this one is linked to
 const languages = [
-  { code: "pt", name: "Português", color: "#5fe3a1", example: "A noite está cheia de estrelas." },
-  { code: "en", name: "English",   color: "#8db4ff", example: "The night is full of stars." },
-  { code: "es", name: "Español",   color: "#ffcb52", example: "La noche está llena de estrellas." },
-  { code: "it", name: "Italiano",  color: "#74dfe9", example: "La notte è piena di stelle." },
-  { code: "fr", name: "Français",  color: "#ff93bd", example: "La nuit est pleine d'étoiles." },
-  { code: "de", name: "Deutsch",   color: "#c3e65a", example: "Die Nacht ist voller Sterne." },
-  { code: "ru", name: "Русский",   color: "#ff8d68", example: "Ночь полна звёзд." },
-  { code: "ro", name: "Română",    color: "#c8a5ff", example: "Noaptea este plină de stele." }
+  { code: "el", name: "Ελληνικά",   color: "#ee86ff", example: "Η νύχτα είναι γεμάτη αστέρια." },
+
+  { code: "la", name: "Latina",     color: "#ffcb52", example: "Nox plena stellarum est." },
+  { code: "pt", name: "Português",  root: "la", example: "A noite está cheia de estrelas." },
+  { code: "es", name: "Español",    root: "la", example: "La noche está llena de estrellas." },
+  { code: "it", name: "Italiano",   root: "la", example: "La notte è piena di stelle." },
+  { code: "fr", name: "Français",   root: "la", example: "La nuit est pleine d'étoiles." },
+  { code: "ro", name: "Română",     root: "la", example: "Noaptea este plină de stele." },
+
+  { code: "de", name: "Deutsch",    color: "#5fe3a1", example: "Die Nacht ist voller Sterne." },
+  { code: "en", name: "English",    root: "de", example: "The night is full of stars." },
+  { code: "nl", name: "Nederlands", root: "de", example: "De nacht is vol sterren." },
+
+  { code: "ru", name: "Русский",    color: "#ff8d68", example: "Ночь полна звёзд." },
+  { code: "pl", name: "Polski",     root: "ru", example: "Noc jest pełna gwiazd." },
+  { code: "uk", name: "Українська", root: "ru", example: "Ніч повна зірок." }
 ];
 
 const $ = id => document.getElementById(id);
@@ -31,20 +40,32 @@ function build() {
   for (const lang of languages) {
     source.add(new Option(lang.name, lang.code));
 
-    const row = document.createElement("li");
-    row.style.setProperty("--color", lang.color);
+    lang.parent = languages.find(l => l.code === lang.root);
+    const color = lang.color || lang.parent.color;
+
+    const row = document.createElement("div");
+    row.className = lang.parent ? "row" : "row root";
+    row.style.setProperty("--color", color);
     row.innerHTML = `
       <div class="top">
         <h2>${lang.name}</h2>
         <button class="copy quiet" type="button">Copy</button>
-        <a class="quiet" target="_blank" rel="noopener">Open in Google Translate</a>
+        <a class="quiet" target="_blank" rel="noopener">Google Translate</a>
       </div>
       <p class="translation" lang="${lang.code}"></p>
       <p class="others" lang="${lang.code}"></p>`;
-    $("results").append(row);
+    if (lang.parent) {
+      lang.parent.children.append(row);
+    } else {
+      const family = document.createElement("section");
+      lang.children = document.createElement("div");
+      lang.children.className = "children";
+      family.append(row, lang.children);
+      $("results").append(family);
+    }
 
     const wire = svg("g", "wire", wires);
-    wire.style.setProperty("--color", lang.color);
+    wire.style.setProperty("--color", color);
     lang.line = svg("path", "line", wire);
     lang.pulse = svg("path", "pulse", wire);
     lang.pulse.setAttribute("pathLength", 100);
@@ -58,28 +79,47 @@ function build() {
     row.querySelector(".copy").addEventListener("click", e => copy(e.target, lang));
     show(lang, "done", lang.example);
   }
-  neuron = svg("circle", "neuron", wires);
-  neuron.setAttribute("r", 9);
+  neuron = dot("var(--paper)");
+  for (const lang of languages) {
+    if (languages.some(l => l.parent === lang)) lang.dot = dot(lang.color);
+  }
+}
+
+function dot(color) {
+  const el = svg("circle", "neuron", wires);
+  el.setAttribute("r", 9);
+  el.style.fill = color;
+  return el;
 }
 
 // the arrows follow the real position of the search box and of each row
 function draw() {
   const base = net.getBoundingClientRect();
-  const from = box.getBoundingClientRect();
-  const narrow = matchMedia("(max-width: 860px)").matches;
-  const x1 = narrow ? 14 : from.right - base.left;
-  const y1 = narrow ? from.bottom - base.top : from.top + from.height / 2 - base.top;
+  const narrow = matchMedia("(max-width: 1240px)").matches;
 
-  neuron.setAttribute("cx", x1);
-  neuron.setAttribute("cy", y1);
+  // where the arrows leave a box: its right side, or its bottom left corner on a small screen
+  function exit(el, circle) {
+    const r = el.getBoundingClientRect();
+    const x = narrow ? r.left - base.left + (el === box ? -6 : 9) : r.right - base.left;
+    const y = narrow ? r.bottom - base.top : r.top + r.height / 2 - base.top;
+    circle.setAttribute("cx", x);
+    circle.setAttribute("cy", y);
+    return [x, y];
+  }
+
+  const start = exit(box, neuron);
+  for (const lang of languages) {
+    if (lang.dot) lang.exit = exit(lang.row, lang.dot);
+  }
 
   for (const lang of languages) {
+    const [x1, y1] = lang.parent ? lang.parent.exit : start;
     const to = lang.row.getBoundingClientRect();
     const x2 = to.left - base.left - 8;
     const y2 = to.top + to.height / 2 - base.top;
     const end = x2 - 12;
     const d = narrow
-      ? `M${x1} ${y1} V${y2 - 22} Q${x1} ${y2} ${end} ${y2}`
+      ? `M${x1} ${y1} V${y2 - 18} Q${x1} ${y2} ${end} ${y2}`
       : `M${x1} ${y1} C${x1 + (end - x1) * 0.55} ${y1} ${x1 + (end - x1) * 0.4} ${y2} ${end} ${y2}`;
     lang.line.setAttribute("d", d);
     lang.pulse.setAttribute("d", d);
