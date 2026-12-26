@@ -32,6 +32,10 @@ Latin is the weakest language of the service, so check it before using it. For a
 
 The speaker button next to each language reads the translation aloud with the voices of your browser. The list depends on the browser and computer: a faded button means there is no voice for that language. Microsoft Edge usually has the most. Latin is read by an Italian voice.
 
+## Theme
+
+The button at the top switches between dark and light. The first visit follows the theme of your computer.
+
 ## Files
 
 - `index.html`: page structure

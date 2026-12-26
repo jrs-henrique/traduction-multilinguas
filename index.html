@@ -4,11 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Traduction multilinguas</title>
+  <script>
+    // same key as the personal site, so both keep the same theme
+    let theme = null;
+    try { theme = localStorage.getItem("theme"); } catch {}
+    if (!theme) theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    document.documentElement.dataset.theme = theme;
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <h1>Traduction multilinguas</h1>
+    <button id="theme" class="quiet" type="button">Light theme</button>
   </header>
 
   <main id="net">

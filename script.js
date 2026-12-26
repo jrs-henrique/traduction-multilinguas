@@ -6,20 +6,20 @@ const EMAIL = "";
 // root = language of the middle layer that this one is linked to
 // no browser has a Latin voice, so the Italian one reads it
 const languages = [
-  { code: "el", name: "Ελληνικά",   color: "#ee86ff", voice: "el-GR", example: "Η νύχτα είναι γεμάτη αστέρια." },
+  { code: "el", name: "Ελληνικά",   color: "var(--greek)", voice: "el-GR", example: "Η νύχτα είναι γεμάτη αστέρια." },
 
-  { code: "la", name: "Latina",     color: "#ffcb52", voice: "it-IT", example: "Nox plena stellarum est." },
+  { code: "la", name: "Latina",     color: "var(--latin)", voice: "it-IT", example: "Nox plena stellarum est." },
   { code: "pt", name: "Português",  root: "la", voice: "pt-BR", example: "A noite está cheia de estrelas." },
   { code: "es", name: "Español",    root: "la", voice: "es-ES", example: "La noche está llena de estrellas." },
   { code: "it", name: "Italiano",   root: "la", voice: "it-IT", example: "La notte è piena di stelle." },
   { code: "fr", name: "Français",   root: "la", voice: "fr-FR", example: "La nuit est pleine d'étoiles." },
   { code: "ro", name: "Română",     root: "la", voice: "ro-RO", example: "Noaptea este plină de stele." },
 
-  { code: "de", name: "Deutsch",    color: "#5fe3a1", voice: "de-DE", example: "Die Nacht ist voller Sterne." },
+  { code: "de", name: "Deutsch",    color: "var(--german)", voice: "de-DE", example: "Die Nacht ist voller Sterne." },
   { code: "en", name: "English",    root: "de", voice: "en-US", example: "The night is full of stars." },
   { code: "nl", name: "Nederlands", root: "de", voice: "nl-NL", example: "De nacht is vol sterren." },
 
-  { code: "ru", name: "Русский",    color: "#ff8d68", voice: "ru-RU", example: "Ночь полна звёзд." },
+  { code: "ru", name: "Русский",    color: "var(--russian)", voice: "ru-RU", example: "Ночь полна звёзд." },
   { code: "pl", name: "Polski",     root: "ru", voice: "pl-PL", example: "Noc jest pełna gwiazd." },
   { code: "uk", name: "Українська", root: "ru", voice: "uk-UA", example: "Ніч повна зірок." }
 ];
@@ -299,6 +299,18 @@ text.addEventListener("keydown", e => {
 text.addEventListener("input", () => { grow(); updateLinks(); });
 source.addEventListener("change", updateLinks);
 
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  $("theme").textContent = theme === "dark" ? "Light theme" : "Dark theme";
+}
+
+$("theme").addEventListener("click", () => {
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  setTheme(theme);
+  try { localStorage.setItem("theme", theme); } catch {}
+});
+
+setTheme(document.documentElement.dataset.theme);
 build();
 updateVoices();
 speechSynthesis.addEventListener("voiceschanged", updateVoices);
