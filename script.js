@@ -4,23 +4,24 @@ const API = "https://api.mymemory.translated.net/get";
 const EMAIL = "";
 
 // root = language of the middle layer that this one is linked to
+// no browser has a Latin voice, so the Italian one reads it
 const languages = [
-  { code: "el", name: "Ελληνικά",   color: "#ee86ff", example: "Η νύχτα είναι γεμάτη αστέρια." },
+  { code: "el", name: "Ελληνικά",   color: "#ee86ff", voice: "el-GR", example: "Η νύχτα είναι γεμάτη αστέρια." },
 
-  { code: "la", name: "Latina",     color: "#ffcb52", example: "Nox plena stellarum est." },
-  { code: "pt", name: "Português",  root: "la", example: "A noite está cheia de estrelas." },
-  { code: "es", name: "Español",    root: "la", example: "La noche está llena de estrellas." },
-  { code: "it", name: "Italiano",   root: "la", example: "La notte è piena di stelle." },
-  { code: "fr", name: "Français",   root: "la", example: "La nuit est pleine d'étoiles." },
-  { code: "ro", name: "Română",     root: "la", example: "Noaptea este plină de stele." },
+  { code: "la", name: "Latina",     color: "#ffcb52", voice: "it-IT", example: "Nox plena stellarum est." },
+  { code: "pt", name: "Português",  root: "la", voice: "pt-BR", example: "A noite está cheia de estrelas." },
+  { code: "es", name: "Español",    root: "la", voice: "es-ES", example: "La noche está llena de estrellas." },
+  { code: "it", name: "Italiano",   root: "la", voice: "it-IT", example: "La notte è piena di stelle." },
+  { code: "fr", name: "Français",   root: "la", voice: "fr-FR", example: "La nuit est pleine d'étoiles." },
+  { code: "ro", name: "Română",     root: "la", voice: "ro-RO", example: "Noaptea este plină de stele." },
 
-  { code: "de", name: "Deutsch",    color: "#5fe3a1", example: "Die Nacht ist voller Sterne." },
-  { code: "en", name: "English",    root: "de", example: "The night is full of stars." },
-  { code: "nl", name: "Nederlands", root: "de", example: "De nacht is vol sterren." },
+  { code: "de", name: "Deutsch",    color: "#5fe3a1", voice: "de-DE", example: "Die Nacht ist voller Sterne." },
+  { code: "en", name: "English",    root: "de", voice: "en-US", example: "The night is full of stars." },
+  { code: "nl", name: "Nederlands", root: "de", voice: "nl-NL", example: "De nacht is vol sterren." },
 
-  { code: "ru", name: "Русский",    color: "#ff8d68", example: "Ночь полна звёзд." },
-  { code: "pl", name: "Polski",     root: "ru", example: "Noc jest pełna gwiazd." },
-  { code: "uk", name: "Українська", root: "ru", example: "Ніч повна зірок." }
+  { code: "ru", name: "Русский",    color: "#ff8d68", voice: "ru-RU", example: "Ночь полна звёзд." },
+  { code: "pl", name: "Polski",     root: "ru", voice: "pl-PL", example: "Noc jest pełna gwiazd." },
+  { code: "uk", name: "Українська", root: "ru", voice: "uk-UA", example: "Ніч повна зірок." }
 ];
 
 const $ = id => document.getElementById(id);
@@ -49,6 +50,9 @@ function build() {
     row.innerHTML = `
       <div class="top">
         <h2>${lang.name}</h2>
+        <button class="listen" type="button" aria-label="Listen to ${lang.name}">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
         <button class="copy quiet" type="button">Copy</button>
         <a class="quiet" target="_blank" rel="noopener">Google Translate</a>
       </div>
@@ -76,6 +80,8 @@ function build() {
     lang.output = row.querySelector(".translation");
     lang.others = row.querySelector(".others");
     lang.link = row.querySelector("a");
+    lang.listen = row.querySelector(".listen");
+    lang.listen.addEventListener("click", () => listen(lang));
     row.querySelector(".copy").addEventListener("click", e => copy(e.target, lang));
     show(lang, "done", lang.example);
   }
@@ -95,7 +101,7 @@ function dot(color) {
 // the arrows follow the real position of the search box and of each row
 function draw() {
   const base = net.getBoundingClientRect();
-  const narrow = matchMedia("(max-width: 1240px)").matches;
+  const narrow = matchMedia("(max-width: 1345px)").matches;
 
   // where the arrows leave a box: its right side, or its bottom left corner on a small screen
   function exit(el, circle) {
@@ -189,6 +195,7 @@ async function translateAll() {
     return;
   }
 
+  stop();
   controller?.abort();
   const current = controller = new AbortController();
   const from = source.value;
@@ -228,6 +235,50 @@ async function copy(button, lang) {
   setTimeout(() => button.textContent = "Copy", 1500);
 }
 
+function findVoice(lang) {
+  const voices = speechSynthesis.getVoices();
+  const locale = v => v.lang.replace("_", "-");
+  const same = voices.filter(v => locale(v) === lang.voice);
+  const close = voices.filter(v => locale(v).slice(0, 2) === lang.voice.slice(0, 2));
+  return same.find(v => /Natural|Google/.test(v.name)) || same[0] || close[0];
+}
+
+function updateVoices() {
+  for (const lang of languages) lang.listen.classList.toggle("missing", !findVoice(lang));
+}
+
+let speaking = null;
+
+function stop() {
+  speechSynthesis.cancel();
+  if (speaking) speaking.listen.classList.remove("on");
+  speaking = null;
+}
+
+function listen(lang) {
+  const again = speaking === lang;
+  stop();
+  if (again) return;
+
+  const voice = findVoice(lang);
+  if (!voice) {
+    status.textContent = `This browser has no voice for ${lang.name}. Try Microsoft Edge.`;
+    return;
+  }
+
+  const speech = new SpeechSynthesisUtterance(lang.output.textContent);
+  speech.voice = voice;
+  speech.lang = voice.lang;
+  speech.rate = 0.9;
+  speech.onend = speech.onerror = () => {
+    if (lang.speech === speech && speaking === lang) stop();
+  };
+  lang.speech = speech;
+  speaking = lang;
+  lang.listen.classList.add("on");
+  speechSynthesis.speak(speech);
+}
+
 function grow() {
   text.style.height = "auto";
   text.style.height = text.scrollHeight + "px";
@@ -249,6 +300,8 @@ text.addEventListener("input", () => { grow(); updateLinks(); });
 source.addEventListener("change", updateLinks);
 
 build();
+updateVoices();
+speechSynthesis.addEventListener("voiceschanged", updateVoices);
 updateLinks();
 draw();
 

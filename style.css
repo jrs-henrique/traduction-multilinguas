@@ -133,9 +133,14 @@ button[type=submit]:hover { background: #3a2a94; }
 .row { padding: 4px 0 4px 8px; }
 .root { padding-right: 18px; }
 
-.top { display: flex; align-items: baseline; gap: 14px; }
-.top h2 { margin-right: auto; color: var(--color); font-size: 0.95rem; font-weight: 600; }
+.top { display: flex; align-items: baseline; gap: 10px; }
+.top h2 { color: var(--color); font-size: 0.95rem; font-weight: 600; }
 .top .quiet { flex: none; }
+
+.listen { align-self: center; display: flex; margin-right: auto; padding: 3px; border: 0; border-radius: 6px; background: none; color: var(--color); }
+.listen:hover { background: rgb(255 255 255 / 0.14); }
+.listen.on { background: var(--color); color: var(--night); }
+.listen.missing { opacity: 0.4; }
 
 .translation {
   font: 400 clamp(1rem, 1.25vw, 1.35rem)/1.35 Unbounded, sans-serif;
@@ -145,7 +150,7 @@ button[type=submit]:hover { background: #3a2a94; }
 .others { color: var(--muted); font-size: 0.95rem; overflow-wrap: anywhere; }
 .row[data-state=loading] .translation { color: var(--muted); }
 .row[data-state=error] .translation { font: 400 1rem/1.4 Golos, sans-serif; }
-.row:not([data-state=done]) .copy { visibility: hidden; }
+.row:not([data-state=done]) :is(.copy, .listen) { visibility: hidden; }
 
 .line, .pulse { fill: none; stroke: var(--color); stroke-width: 3; stroke-linecap: round; }
 .head { fill: var(--color); }
@@ -159,7 +164,7 @@ button[type=submit]:hover { background: #3a2a94; }
 
 @keyframes fire { from { stroke-dashoffset: 12; } to { stroke-dashoffset: -100; } }
 
-@media (max-width: 1240px) {
+@media (max-width: 1345px) {
   #net { display: block; }
   #search { position: static; min-height: 0; }
   #box { border-radius: 6px 26px 26px 6px; }
@@ -167,9 +172,14 @@ button[type=submit]:hover { background: #3a2a94; }
   #results section { display: block; }
   .row { padding: 10px 0; }
   .children { margin-left: 44px; }
-  .top { gap: 14px; flex-wrap: wrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wire[data-state=loading] .pulse { display: none; }
+}
+
+@media (max-width: 480px) {
+  .top { gap: 2px 7px; flex-wrap: wrap; }
+  .top .quiet { font-size: 0.8rem; }
+  .children { margin-left: 36px; }
 }
