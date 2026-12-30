@@ -199,6 +199,7 @@ async function translateAll() {
   controller?.abort();
   const current = controller = new AbortController();
   const from = source.value;
+  const translations = {};
   let detected = from, failed = 0;
   status.textContent = `Translating into ${languages.length} languages…`;
 
@@ -208,6 +209,7 @@ async function translateAll() {
       const result = await translate(q, from, lang.code, current.signal);
       if (current !== controller) return;
       detected = detected || result.detected;
+      translations[lang.code] = result.text;
       show(lang, "done", result.text, result.others);
     } catch (e) {
       if (current !== controller) return;
@@ -220,9 +222,142 @@ async function translateAll() {
   if (failed) {
     status.textContent = `${failed} of ${languages.length} translations failed.`;
   } else {
-    const name = detected && new Intl.DisplayNames("en", { type: "language" }).of(detected);
+    const name = languageName(detected);
     status.textContent = name ? `Translated from ${name}.` : "Translated.";
   }
+
+  if (failed === languages.length) return;
+  try {
+    await save({ source: from, text: q, detected: detected || "", date: Date.now(), translations });
+    if (!$("saved").hidden) showHistory();
+  } catch {
+    if (current === controller) status.textContent += " It could not be saved to History.";
+  }
+}
+
+function languageName(code) {
+  try {
+    return code ? new Intl.DisplayNames("en", { type: "language" }).of(code) : "";
+  } catch {
+    return "";
+  }
+}
+
+// History: a database inside the browser (IndexedDB), one entry per sentence and source language
+let database = null;
+
+function openDatabase() {
+  database ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open("traduction-multilinguas", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("translations", { keyPath: ["source", "text"] });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => { database = null; reject(request.error); };
+  });
+  return database;
+}
+
+// runs one transaction and gives back the result of the request made by `work`
+async function transact(mode, work) {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("translations", mode);
+    const request = work(transaction.objectStore("translations"));
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onerror = transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+// a repeated sentence updates its entry, and a language that failed now keeps its older translation
+function save(entry) {
+  return transact("readwrite", store => {
+    const request = store.get([entry.source, entry.text]);
+    request.onsuccess = () => {
+      store.put({ ...entry, translations: { ...request.result?.translations, ...entry.translations } });
+    };
+    return request;
+  });
+}
+
+function buildHistory() {
+  const columns = [{ name: "Sentence" }, ...languages];
+  for (const lang of columns) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = lang.name;
+    if (lang.code) {
+      th.lang = lang.code;
+      th.style.color = lang.color || lang.parent.color;
+    }
+    $("columns").append(th);
+  }
+}
+
+async function showHistory() {
+  let entries;
+  try {
+    entries = await transact("readonly", store => store.getAll());
+  } catch {
+    $("table").hidden = true;
+    $("saved-status").textContent = "This browser did not let the page open its database.";
+    return;
+  }
+
+  entries.sort((a, b) => b.date - a.date);
+  $("entries").replaceChildren(...entries.map(historyRow));
+  $("table").hidden = !entries.length;
+  $("saved-status").textContent = entries.length
+    ? `${entries.length} ${entries.length === 1 ? "sentence" : "sentences"} saved in this browser.`
+    : "Nothing saved yet. Every sentence you translate will appear here.";
+}
+
+function historyRow(entry) {
+  const row = document.createElement("tr");
+
+  const sentence = document.createElement("th");
+  sentence.scope = "row";
+  const words = document.createElement("p");
+  words.textContent = entry.text;
+  if (entry.detected) words.lang = entry.detected;
+
+  const details = document.createElement("p");
+  details.className = "details";
+  const date = new Date(entry.date).toLocaleDateString("en", { dateStyle: "medium" });
+  details.textContent = [languageName(entry.detected), date].filter(Boolean).join(", ");
+
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "quiet";
+  remove.textContent = "Delete";
+  remove.setAttribute("aria-label", `Delete "${entry.text}"`);
+  remove.addEventListener("click", async () => {
+    try {
+      await transact("readwrite", store => store.delete([entry.source, entry.text]));
+      await showHistory();
+    } catch {
+      $("saved-status").textContent = "This sentence could not be deleted. Try again.";
+    }
+  });
+  sentence.append(words, details, remove);
+  row.append(sentence);
+
+  for (const lang of languages) {
+    const cell = document.createElement("td");
+    cell.lang = lang.code;
+    cell.textContent = entry.translations[lang.code] ?? "–";
+    row.append(cell);
+  }
+  return row;
+}
+
+function openPage() {
+  const history = location.hash === "#history";
+  net.hidden = history;
+  $("saved").hidden = !history;
+  for (const link of document.querySelectorAll("nav a")) {
+    if ((link.hash === "#history") === history) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (history) showHistory();
 }
 
 async function copy(button, lang) {
@@ -312,6 +447,9 @@ $("theme").addEventListener("click", () => {
 
 setTheme(document.documentElement.dataset.theme);
 build();
+buildHistory();
+openPage();
+addEventListener("hashchange", openPage);
 updateVoices();
 speechSynthesis.addEventListener("voiceschanged", updateVoices);
 updateLinks();

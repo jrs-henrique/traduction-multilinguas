@@ -28,6 +28,15 @@ Smaller text under a translation shows other possible translations, when MyMemor
 
 Latin is the weakest language of the service, so check it before using it. For a sentence written in Latin, choose "Latina" in the menu instead of "Detect language".
 
+## History
+
+Each sentence you translate is saved with its 13 translations, and the History tab shows them in a table, newest first.
+
+- The database (IndexedDB) lives in your browser: nothing extra is sent anywhere, and another browser or computer has its own list.
+- The copy opened from your computer and the one published online also have separate lists.
+- A repeated sentence updates its entry. A language that failed shows "–" until you translate the sentence again.
+- Clearing the browser data for the site erases the history.
+
 ## Pronunciation
 
 The speaker button next to each language reads the translation aloud with the voices of your browser. The list depends on the browser and computer: a faded button means there is no voice for that language. Microsoft Edge usually has the most. Latin is read by an Italian voice.
@@ -40,5 +49,5 @@ The button at the top switches between dark and light. The first visit follows t
 
 - `index.html`: page structure
 - `style.css`: design
-- `script.js`: requests, arrows and voices
+- `script.js`: requests, arrows, history and voices
 - `fonts/`: Unbounded, Golos Text and Geologica (SIL Open Font License)

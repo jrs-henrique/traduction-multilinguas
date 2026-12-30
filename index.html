@@ -16,6 +16,10 @@
 <body>
   <header>
     <h1>Traduction multilinguas</h1>
+    <nav aria-label="Pages">
+      <a href="#translate" aria-current="page">Translate</a>
+      <a href="#history">History</a>
+    </nav>
     <button id="theme" class="quiet" type="button">Light theme</button>
   </header>
 
@@ -37,6 +41,16 @@
     </form>
 
     <div id="results"></div>
+  </main>
+
+  <main id="saved" hidden>
+    <p id="saved-status" role="status"></p>
+    <div id="table" role="region" aria-label="Saved translations" tabindex="0">
+      <table>
+        <thead><tr id="columns"></tr></thead>
+        <tbody id="entries"></tbody>
+      </table>
+    </div>
   </main>
 
   <script src="script.js"></script>
